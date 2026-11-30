@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Node.js
+Comment=JavaScript runtime with npm and npx
+Exec=node
+Icon=nodejs
+Terminal=true
+NoDisplay=true
+Categories=Development;

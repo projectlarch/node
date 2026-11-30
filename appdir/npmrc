@@ -1,0 +1,6 @@
+# npm's builtin config, installed as usr/lib/node_modules/npm/npmrc.
+# The AppImage is read-only, so global packages go to ~/.local instead:
+# files in ~/.local/lib/node_modules, commands linked into ~/.local/bin.
+# This is the lowest-priority npm config, so ~/.npmrc, $PREFIX/etc/npmrc,
+# npm_config_prefix and --prefix all override it.
+prefix=${HOME}/.local

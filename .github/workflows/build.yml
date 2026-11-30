@@ -1,0 +1,120 @@
+name: Build
+
+# Daily: if the newest Node.js LTS on nodejs.org is newer than this repo's latest release,
+# build AppImages for x86_64 and aarch64 and publish them as release v<node version>.
+# If the latest release already matches the LTS, nothing is built.
+#
+# Run it by hand (Actions → Build → Run workflow) for the same check, or tick "force"
+# to rebuild the current LTS and overwrite that release's assets (packaging fixes).
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild and overwrite the release even if it already exists
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare latest LTS with the latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force || 'false' }}
+        run: |
+          lts=$(sh latest-lts.sh)
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          echo "latest LTS: $lts, latest release: ${latest:-none}"
+          echo "version=$lts" >> "$GITHUB_OUTPUT"
+          if [ "$lts" = "$latest" ] && [ "$FORCE" != "true" ]; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Already released, nothing to do."
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends patchelf libatomic1 zsync
+
+      - name: Build the AppImage
+        env:
+          NODE_VERSION: ${{ needs.check.outputs.version }}
+        run: ./build.sh
+
+      - name: Smoke test
+        run: |
+          app=$(ls dist/*.AppImage)
+          chmod +x "$app"
+          mkdir -p links
+          for n in node npm npx; do ln -sf "../$app" "links/$n"; done
+          test "$(./links/node --version)" = "${{ needs.check.outputs.version }}"
+          ./links/npm --version
+          ./links/npx --version
+          ./links/node -p 'process.arch'
+          test "$(./links/npm config get prefix)" = "$HOME/.local"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AppImage-${{ matrix.arch }}
+          path: dist
+          if-no-files-found: error
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: AppImage-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.version }}
+        run: |
+          cd dist
+          sha256sum *.AppImage *.zsync > SHA256SUMS
+          ls -la
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" *.AppImage *.zsync SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" *.AppImage *.zsync SHA256SUMS \
+              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+              --title "Node.js $TAG" \
+              --notes "Node.js $TAG (LTS) packaged as an AppImage, from the official nodejs.org Linux builds. Upstream changelog: https://github.com/nodejs/node/releases/tag/$TAG"
+          fi
