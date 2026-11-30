@@ -108,7 +108,7 @@ The AppImages carry update information
 NODE_VERSION=v26.13.1 ./build.sh   # a specific version
 ```
 
-Needs `curl`, `tar`, `xz`, `sha256sum`, `python3`, `patchelf` and `libatomic1` (or
+Needs `curl`, `tar`, `xz`, `sha256sum`, `python3`, `patchelf`, `rsvg-convert` and `libatomic1` (or
 `LIBATOMIC=/path/to/libatomic.so.1`). The script downloads the nodejs.org tarball, checks it against
 the release's `SHASUMS256.txt`, and packs it with
 [appimagetool](https://github.com/AppImage/appimagetool). The output goes to `dist/`.

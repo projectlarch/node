@@ -6,7 +6,7 @@
 #   ARCH=aarch64 ./build.sh    (packing needs to run on, or emulate, that architecture)
 #
 # Output: dist/Node-<version>-<arch>.AppImage and its .zsync file.
-# Needs: curl, tar, xz, sha256sum, python3, patchelf, libatomic1.
+# Needs: curl, tar, xz, sha256sum, python3, patchelf, libatomic1, rsvg-convert.
 set -eu
 
 cd "$(dirname "$0")"
@@ -48,6 +48,9 @@ tar -xJf "$TARBALL" -C "$WORK/AppDir/usr" --strip-components=1
 cp "$ROOT/appdir/AppRun"         "$WORK/AppDir/AppRun"
 cp "$ROOT/appdir/nodejs.desktop" "$WORK/AppDir/nodejs.desktop"
 cp "$ROOT/appdir/nodejs.svg"     "$WORK/AppDir/nodejs.svg"
+# appimagetool makes .DirIcon (the icon file managers and app stores show) from a PNG only
+command -v rsvg-convert >/dev/null || { echo "rsvg-convert (librsvg) is required" >&2; exit 1; }
+rsvg-convert -w 256 -h 256 "$ROOT/appdir/nodejs.svg" -o "$WORK/AppDir/nodejs.png"
 cp "$ROOT/appdir/npmrc"          "$WORK/AppDir/usr/lib/node_modules/npm/npmrc"
 chmod +x "$WORK/AppDir/AppRun"
 
