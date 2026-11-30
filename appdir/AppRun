@@ -4,7 +4,6 @@
 # The command that runs is chosen by the name the AppImage was started as (argv[0]):
 #   npm       -> npm
 #   npx       -> npx
-#   corepack  -> corepack (only when this Node version bundles it, otherwise node)
 #   anything else (node, Node-*.AppImage, ...) -> node
 # All arguments are passed through unchanged.
 #
@@ -20,11 +19,6 @@ case $(basename -- "${ARGV0:-$0}") in
     exec "$NODE" "$MODULES/npm/bin/npm-cli.js" "$@" ;;
   npx)
     exec "$NODE" "$MODULES/npm/bin/npx-cli.js" "$@" ;;
-  corepack)
-    if [ -f "$MODULES/corepack/dist/corepack.js" ]; then
-      exec "$NODE" "$MODULES/corepack/dist/corepack.js" "$@"
-    fi
-    exec "$NODE" "$@" ;;
   *)
     exec "$NODE" "$@" ;;
 esac

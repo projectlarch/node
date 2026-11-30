@@ -13,7 +13,6 @@ AppImage is started as, so you link it under each name you want.
 | `node` | node |
 | `npm` | npm |
 | `npx` | npx |
-| `corepack` | corepack, if this Node version bundles it (Node ≤ 24); otherwise node |
 | anything else, e.g. `Node-26.13.1-x86_64.AppImage` | node |
 
 All arguments are passed through unchanged.
@@ -25,7 +24,6 @@ Exposed commands:
 node
 npm
 npx
-corepack
 ```
 
 ## Install (direct download)
@@ -49,7 +47,7 @@ corepack
 3. Link it under each command name:
 
    ```sh
-   for cmd in node npm npx corepack; do
+   for cmd in node npm npx; do
      ln -sf ~/.local/share/appimages/Node.AppImage ~/.local/bin/$cmd
    done
    ```
@@ -63,9 +61,7 @@ corepack
    ```
 
 To update, replace the file in `~/.local/share/appimages/`. The links keep working.
-To uninstall, delete the file and the four links.
-
-Leave out `corepack` if you don't need it. On Node versions without corepack, that link just runs node.
+To uninstall, delete the file and the three links.
 
 ## Global packages (`npm install -g`)
 
@@ -84,8 +80,6 @@ is first on your `PATH`. With the links above, that is this AppImage.
 
 - **PATH is not modified.** npm scripts and package commands find `node` through your `PATH`,
   so link `node` (step 3) before running the AppImage as `npm`/`npx`.
-- **`corepack enable` doesn't work** when corepack is bundled: it tries to write links next to
-  the read-only node binary. Use `corepack enable --install-directory ~/.local/bin` instead.
 - **Requirements:** x86_64 or aarch64 Linux with glibc 2.28 or newer. FUSE is needed to mount the
   AppImage. Without it, set `APPIMAGE_EXTRACT_AND_RUN=1`. `libatomic`, which Node 25+ needs, is
   bundled.
@@ -115,7 +109,7 @@ the release's `SHASUMS256.txt`, and packs it with
 
 | File | Purpose |
 |---|---|
-| `appdir/AppRun` | entry point; picks node/npm/npx/corepack from argv[0] |
+| `appdir/AppRun` | entry point; picks node/npm/npx from argv[0] |
 | `appdir/npmrc` | npm builtin config (global prefix `~/.local`) |
 | `appdir/nodejs.desktop`, `appdir/nodejs.svg` | AppImage metadata and icon |
 | `build.sh` | builds the AppImage |
