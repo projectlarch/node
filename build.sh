@@ -84,8 +84,11 @@ fi
 OUT=Node-$VERSION-$ARCH.AppImage
 cd "$DIST"
 rm -f "$OUT" "$OUT.zsync"
-# --appimage-extract-and-run: works without FUSE (containers, CI)
-ARCH=$ARCH "$TOOL" --appimage-extract-and-run \
+# --appimage-extract-and-run: works without FUSE (containers, CI).
+# appimagetool writes its output into $OWD (an AppImage's "original working directory").
+# Run this way, the runtime doesn't set it, so a stale value inherited from an AppImage
+# terminal (e.g. Ghostty's OWD=$HOME) would put the AppImage and .zsync there; set it.
+OWD=$DIST ARCH=$ARCH "$TOOL" --appimage-extract-and-run \
   -u "gh-releases-zsync|${REPO%/*}|${REPO#*/}|latest|Node-*-$ARCH.AppImage.zsync" \
   "$WORK/AppDir" "$OUT"
 
